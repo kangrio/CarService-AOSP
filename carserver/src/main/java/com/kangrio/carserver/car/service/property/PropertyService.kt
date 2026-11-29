@@ -1,6 +1,5 @@
 package com.kangrio.carserver.car.service.property
 
-import android.car.FuelType
 import android.car.PortLocationType
 import android.car.VehicleAreaSeat
 import android.car.VehicleAreaType
@@ -13,7 +12,6 @@ import android.car.hardware.CarPropertyConfig
 import android.car.hardware.CarPropertyValue
 import android.car.hardware.property.CarPropertyEvent
 import android.car.hardware.property.EvChargingConnectorType
-import android.car.hardware.property.ICarProperty
 import android.car.hardware.property.ICarPropertyEventListener
 import android.os.IBinder
 import android.os.RemoteCallbackList
@@ -30,7 +28,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
-class PropertyService : ICarProperty.Stub() {
+class PropertyService {
     private val callbacks = RemoteCallbackList<ICarPropertyEventListener>()
     private val callbackProps = ConcurrentHashMap<IBinder, MutableSet<Int>>()
     private val values = ConcurrentHashMap<Int, Any>()
@@ -62,7 +60,7 @@ class PropertyService : ICarProperty.Stub() {
         }
     }
 
-    override fun registerListener(
+    fun registerListener(
         propId: Int,
         rate: Float,
         callback: ICarPropertyEventListener?
@@ -74,11 +72,7 @@ class PropertyService : ICarProperty.Stub() {
         callback.onEvent(listOf(changeEvent(propId, VehicleAreaType.VEHICLE_AREA_TYPE_GLOBAL)))
     }
 
-    override fun setProperty(p0: CarPropertyValue<*>?, p1: ICarPropertyEventListener?) {
-        setProperty(p0)
-    }
-
-    override fun unregisterListener(propId: Int, callback: ICarPropertyEventListener?) {
+    fun unregisterListener(propId: Int, callback: ICarPropertyEventListener?) {
         LogUtils.i(TAG, "unregisterListener propId=$propId callback=$callback")
         if (callback == null) return
         val binder = callback.asBinder()
@@ -89,22 +83,15 @@ class PropertyService : ICarProperty.Stub() {
         }
     }
 
-    override fun getPropertyList(): List<CarPropertyConfig<*>> {
+    fun getPropertyList(): List<CarPropertyConfig<*>> {
         LogUtils.i(TAG, "getPropertyList count=${configs.size}")
         return configs
     }
 
-    override fun getProperty(prop: Int, zone: Int): CarPropertyValue<*>? {
+    fun getProperty(prop: Int, zone: Int): CarPropertyValue<*>? {
         val currentValue = if (values.containsKey(prop)) currentValue(prop, zone) else null
         LogUtils.i(TAG, "getProperty prop=$prop zone=$zone, result=${currentValue?.value}")
         return currentValue
-    }
-
-    override fun getPropertyConfigList(p0: IntArray?): List<CarPropertyConfig<*>?>? {
-        LogUtils.i(TAG, "getPropertyConfigList count=${configs.size}")
-        return configs.filter { config ->
-            config.propertyId in (p0 ?: IntArray(0))
-        }
     }
 
     fun setProperty(prop: CarPropertyValue<*>?) {
@@ -117,12 +104,12 @@ class PropertyService : ICarProperty.Stub() {
         fireCache[prop.propertyId] = prop.areaId
     }
 
-    override fun getReadPermission(propId: Int): String? {
+    fun getReadPermission(propId: Int): String? {
         LogUtils.i(TAG, "getReadPermission propId=$propId")
         return null
     }
 
-    override fun getWritePermission(propId: Int): String? {
+    fun getWritePermission(propId: Int): String? {
         LogUtils.i(TAG, "getWritePermission propId=$propId")
         return null
     }

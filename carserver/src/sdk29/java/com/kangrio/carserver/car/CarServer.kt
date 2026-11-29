@@ -14,9 +14,9 @@ import com.kangrio.carserver.car.service.InstrumentClusterNavigation
 import com.kangrio.carserver.car.service.UxRestrictionsService
 import com.kangrio.carserver.car.service.property.IPropertyUpdater
 import com.kangrio.carserver.car.service.property.PropertyService
+import com.kangrio.carserver.car.service.property.PropertyServiceImpl
 
-class CarServer : ICar.Stub() {
-    private val propertyService = PropertyService()
+class CarServer(propertyService: PropertyService) : ICar.Stub() {
     private val sensorService = EmptySensorService()
     private val uxRestrictionsService = UxRestrictionsService()
     private val navigationService = InstrumentClusterNavigation()
@@ -24,7 +24,7 @@ class CarServer : ICar.Stub() {
     private val vmsSubscriberService = EmptyVmsSubscriberService()
     private val appFocusService = AppFocusService()
     private val carMediaService = CarMediaService()
-
+    private val propertyServiceImpl = PropertyServiceImpl(propertyService)
     private val propertyUpdater = IPropertyUpdater.create(propertyService)
 
     fun start() {
@@ -52,9 +52,9 @@ class CarServer : ICar.Stub() {
             Car.SENSOR_SERVICE -> sensorService
             Car.CAR_UX_RESTRICTION_SERVICE -> uxRestrictionsService
             Car.CAR_NAVIGATION_SERVICE -> navigationService
-            Car.PROPERTY_SERVICE -> propertyService
+            Car.PROPERTY_SERVICE -> propertyServiceImpl
             Car.POWER_SERVICE -> powerService
-            Car.INFO_SERVICE -> propertyService
+            Car.INFO_SERVICE -> propertyServiceImpl
             Car.APP_FOCUS_SERVICE -> appFocusService
             Car.VMS_SUBSCRIBER_SERVICE -> vmsSubscriberService
             Car.CAR_MEDIA_SERVICE -> carMediaService

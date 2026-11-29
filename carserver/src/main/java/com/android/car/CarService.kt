@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import com.kangrio.carserver.MainActivity
 import com.kangrio.carserver.R
 import com.kangrio.carserver.car.CarServer
+import com.kangrio.carserver.car.service.property.PropertyService
 import com.kangrio.carserver.datastore.SettingsStore
 import com.kangrio.carserver.provider.EnergyModelFactory
 import com.kangrio.carserver.service.AbrpTelemetryService
@@ -24,7 +25,8 @@ import com.kangrio.carserver.util.LogUtils
 import com.kangrio.carserver.util.TAG
 
 class CarService : Service() {
-    private val carServer = CarServer()
+    private val propertyService = PropertyService()
+    private val carServer = CarServer(propertyService)
 
     override fun onCreate() {
         super.onCreate()
