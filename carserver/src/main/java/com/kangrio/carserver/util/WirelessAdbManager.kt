@@ -5,6 +5,8 @@ import com.kangrio.carserver.datastore.SettingsStore
 import dadb.AdbKeyPair
 import dadb.Dadb
 import java.io.File
+import android.os.Handler
+import android.os.Looper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +15,27 @@ import kotlinx.coroutines.withContext
 
 object WirelessAdbManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun testConnection(host: String, port: Int, onResult: (Boolean, String) -> Unit) {
+        scope.launch {
+            val result = try {
+                val keyPair = getOrCreateAdbKeyPair()
+                val dadb = if (keyPair != null) Dadb.create(host, port, keyPair) else Dadb.create(host, port)
+                dadb.use { connection ->
+                    val response = connection.shell("echo carservice-adb-test")
+                    if (response.exitCode == 0) {
+                        true to "Wireless ADB connection successful."
+                    } else {
+                        false to "Connected, but the test command failed (exit ${response.exitCode})."
+                    }
+                }
+            } catch (e: Exception) {
+                false to "Wireless ADB connection failed (${e.javaClass.simpleName})."
+            }
+            mainHandler.post { onResult(result.first, result.second) }
+        }
+    }
 
     fun executeShellCommand(command: String) {
         scope.launch {

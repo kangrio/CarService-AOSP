@@ -20,6 +20,7 @@ import com.kangrio.carserver.datastore.SettingsStore
 import com.kangrio.carserver.service.AbrpTelemetryService
 import com.kangrio.carserver.util.applySystemBarInsets
 import com.kangrio.carserver.util.NavigationSpeech
+import com.kangrio.carserver.util.WirelessAdbManager
 import java.text.DateFormat
 import java.util.Date
 
@@ -38,6 +39,8 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     private val testNavigationSpeechButton: Button by lazy { findViewById(R.id.testNavigationSpeechButton) }
     private val adbHostInput: TextInputEditText by lazy { findViewById(R.id.adbHostInput) }
     private val adbPortInput: TextInputEditText by lazy { findViewById(R.id.adbPortInput) }
+    private val testWirelessAdbButton: Button by lazy { findViewById(R.id.testWirelessAdbButton) }
+    private val wirelessAdbTestStatus: TextView by lazy { findViewById(R.id.wirelessAdbTestStatus) }
     private val instrumentDisplayIdInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.instrumentDisplayIdInput) }
     private val adbHostLayout: TextInputLayout by lazy { findViewById(R.id.adbHostLayout) }
     private val adbPortLayout: TextInputLayout by lazy { findViewById(R.id.adbPortLayout) }
@@ -186,6 +189,20 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
             } else {
                 SettingsStore.setValue(SettingsStore.SETTINGS_ADB_PORT, port.toString())
                 null
+            }
+        }
+        testWirelessAdbButton.setOnClickListener {
+            val host = adbHostInput.text?.toString()?.trim().orEmpty()
+            val port = adbPortInput.text?.toString()?.trim()?.toIntOrNull()
+            if (host.isBlank() || port == null || port !in 1..65535) {
+                wirelessAdbTestStatus.text = "Enter a valid host and port first."
+                return@setOnClickListener
+            }
+            testWirelessAdbButton.isEnabled = false
+            wirelessAdbTestStatus.text = "Testing Wireless ADB connection…"
+            WirelessAdbManager.testConnection(host, port) { _, message ->
+                wirelessAdbTestStatus.text = message
+                testWirelessAdbButton.isEnabled = true
             }
         }
     }
