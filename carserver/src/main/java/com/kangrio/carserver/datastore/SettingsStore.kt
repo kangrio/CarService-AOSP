@@ -1,5 +1,6 @@
 package com.kangrio.carserver.datastore
 
+import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,7 +14,16 @@ object SettingsStore : DataStoreBase("settings") {
     val LAST_OTA_CHECK_TIME = longPreferencesKey("settings_last_ota_check_time")
     val OTA_LATEST_VERSION = stringPreferencesKey("settings_ota_latest_version")
 
-    init {
-        getValue(ABRP_AUTO_START, false)
+    val SETTINGS_ADB_HOST = stringPreferencesKey("settings_adb_host")
+    val SETTINGS_ADB_PORT = stringPreferencesKey("settings_adb_port")
+
+    const val DEFAULT_ADB_HOST = "localhost"
+    const val DEFAULT_ADB_PORT = "5555"
+
+    override fun init(context: Context) {
+        super.init(context)
+        setValue(ABRP_AUTO_START, getValue(ABRP_AUTO_START, false))
+        setValue(SETTINGS_ADB_HOST, getValue(SETTINGS_ADB_HOST, DEFAULT_ADB_HOST))
+        setValue(SETTINGS_ADB_PORT, getValue(SETTINGS_ADB_PORT, DEFAULT_ADB_PORT))
     }
 }
