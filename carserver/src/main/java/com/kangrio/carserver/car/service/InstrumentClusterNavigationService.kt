@@ -2,6 +2,8 @@ package com.kangrio.carserver.car.service
 
 import android.car.navigation.CarNavigationInstrumentCluster
 import android.os.Bundle
+import android.os.Binder
+import com.kangrio.carserver.App
 import com.kangrio.carserver.util.LogUtils
 import com.kangrio.carserver.util.TAG
 import com.kangrio.carserver.datastore.SettingsStore
@@ -22,7 +24,13 @@ class InstrumentClusterNavigationService {
         return carNavigationInstrumentCluster
     }
 
+    @Synchronized
     fun onNavigationStateChanged(bundle: Bundle?) {
+        if (!isGoogleMapsCaller()) {
+            LogUtils.w(TAG, "Ignored navigation update from a non-Maps caller")
+            return
+        }
+
         val navigationState = bundle?.getByteArray(NAV_STATE_PROTO_BUNDLE_KEY)
         val wasNavigating = lastNavigationState?.let(::hasNavigationSteps) == true
         lastNavigationState = navigationState?.copyOf()
@@ -47,6 +55,18 @@ class InstrumentClusterNavigationService {
             LogUtils.i(TAG, "Requested Maps navigation activity on displayId=$displayId via Wireless ADB")
         } catch (e: Exception) {
             LogUtils.e(TAG, "Failed to request Maps navigation activity via Wireless ADB", e)
+        }
+    }
+
+    private fun isGoogleMapsCaller(): Boolean {
+        return try {
+            val callingPackages = App.getAppContext().packageManager
+                .getPackagesForUid(Binder.getCallingUid())
+                .orEmpty()
+            MAPS_PACKAGE in callingPackages
+        } catch (e: Exception) {
+            LogUtils.w(TAG, "Unable to verify navigation caller", e)
+            false
         }
     }
 
