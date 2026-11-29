@@ -54,6 +54,9 @@ object VehicleStore : DataStoreBase("vehicle") {
     val VEHICLE_TYPES = byteArrayPreferencesKey("vehicle_types")
     val VEHICLE_DATA_METHOD = stringPreferencesKey("vehicle_data_method")
     val VEHICLE_WEBHOOK_PORT = intPreferencesKey("vehicle_webhook_port")
+    val VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED = booleanPreferencesKey("vehicle_maps_energy_provider_enabled")
+
+    const val DEFAULT_MAPS_ENERGY_PROVIDER_ENABLED = true
 
     override fun init(context: Context) {
         super.init(context)
@@ -68,5 +71,9 @@ object VehicleStore : DataStoreBase("vehicle") {
         setValue(VEHICLE_PLUG_TYPES, getValue(VEHICLE_PLUG_TYPES, plugTypes))
         setValue(VEHICLE_TYPES, getValue(VEHICLE_TYPES, VEHICLE_TYPE_EV))
         setValue(VEHICLE_DATA_METHOD, getValue(VEHICLE_DATA_METHOD, if (BydServices.supportAutoService) DATA_METHOD_NATIVE else DATA_METHOD_SIMULATOR))
+        setValue(
+            VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED,
+            getValue(VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED, DEFAULT_MAPS_ENERGY_PROVIDER_ENABLED)
+        )
     }
 }

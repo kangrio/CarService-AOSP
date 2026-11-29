@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.kangrio.carserver.MainActivity
@@ -48,6 +49,7 @@ class VehicleSettings : AppCompatActivity() {
     private val plugTypesButton: MaterialButton by lazy { findViewById(R.id.plugTypesButton) }
     private val vehicleTypeToggleGroup: MaterialButtonToggleGroup by lazy { findViewById(R.id.vehicleTypeToggleGroup) }
     private val dataMethodToggleGroup: MaterialButtonToggleGroup by lazy { findViewById(R.id.dataMethodToggleGroup) }
+    private val mapsEnergyProviderSwitch: MaterialSwitch by lazy { findViewById(R.id.mapsEnergyProviderSwitch) }
 
     private val plugTypes = EvChargingConnectorType::class.java.declaredFields.mapNotNull { field ->
         field.name to field.getInt(null).toByte()
@@ -241,6 +243,10 @@ class VehicleSettings : AppCompatActivity() {
         )
 
         vinText.text = "virtual VIN: ${VehicleStore.getValue(VehicleStore.VEHICLE_VIN, "-")}"
+        mapsEnergyProviderSwitch.isChecked = VehicleStore.getValue(
+            VehicleStore.VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED,
+            VehicleStore.DEFAULT_MAPS_ENERGY_PROVIDER_ENABLED
+        )
     }
 
     private fun setupCapacityHelper() {
@@ -351,6 +357,10 @@ class VehicleSettings : AppCompatActivity() {
         VehicleStore.setValue(VehicleStore.MAPS_STYLE, mapsStyle)
         VehicleStore.setValue(VehicleStore.VEHICLE_TYPES, vehicleType)
         VehicleStore.setValue(VehicleStore.VEHICLE_DATA_METHOD, dataMethod)
+        VehicleStore.setValue(
+            VehicleStore.VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED,
+            mapsEnergyProviderSwitch.isChecked
+        )
 
         Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
         showRestartDialog()

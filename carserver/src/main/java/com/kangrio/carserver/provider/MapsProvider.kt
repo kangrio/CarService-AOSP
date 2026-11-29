@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.io.FileNotFoundException
 
 
 class MapsProvider : ContentProvider() {
@@ -41,6 +42,8 @@ class MapsProvider : ContentProvider() {
     private val onSharedPreferenceChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
         if (key == VehicleStore.VEHICLE_LOW_BEAM_STATE.name) {
             context?.contentResolver?.notifyChange(MAPS_SETTING_URI, null)
+        } else if (key == VehicleStore.VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED.name) {
+            context?.contentResolver?.notifyChange(MAPS_ENERGY_URI, null)
         }
     }
 
@@ -73,6 +76,14 @@ class MapsProvider : ContentProvider() {
         LogUtils.d("MapsProvider", "openFile uri=$uri mode=$mode caller=$callingPackage")
         if (callingPackage != "com.google.android.apps.maps") {
             throw SecurityException("Unauthorized access from: $callingPackage")
+        }
+
+        if (uri.authority == MAPS_ENERGY_URI.authority && !VehicleStore.getValue(
+                VehicleStore.VEHICLE_MAPS_ENERGY_PROVIDER_ENABLED,
+                VehicleStore.DEFAULT_MAPS_ENERGY_PROVIDER_ENABLED
+            )
+        ) {
+            throw FileNotFoundException("Google Maps energy data provider is disabled")
         }
 
         val content = when (uri.authority) {
@@ -244,5 +255,6 @@ class MapsProvider : ContentProvider() {
 
     companion object {
         val MAPS_SETTING_URI = "content://kangrio_google_maps_settings/content".toUri()
+        val MAPS_ENERGY_URI = "content://kangrio_google_maps_energy".toUri()
     }
 }
