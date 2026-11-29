@@ -7,10 +7,10 @@ import com.kangrio.carserver.car.service.AppFocusService
 import com.kangrio.carserver.car.service.AppFocusServiceImpl
 import com.kangrio.carserver.car.service.CarMediaService
 import com.kangrio.carserver.car.service.CarMediaServiceImpl
-import com.kangrio.carserver.car.service.EmptyPowerService
 import com.kangrio.carserver.car.service.EmptySensorService
 import com.kangrio.carserver.car.service.EmptyVmsSubscriberService
 import com.kangrio.carserver.car.service.InstrumentClusterNavigation
+import com.kangrio.carserver.car.service.PowerServiceImpl
 import com.kangrio.carserver.car.service.UxRestrictionsService
 import com.kangrio.carserver.car.service.property.IPropertyUpdater
 import com.kangrio.carserver.car.service.property.PropertyService
@@ -26,7 +26,7 @@ class CarServer(
     private val sensorService = EmptySensorService()
     private val uxRestrictionsService = UxRestrictionsService()
     private val navigationService = InstrumentClusterNavigation()
-    private val powerService = EmptyPowerService()
+    private val powerServiceImpl = PowerServiceImpl()
     private val vmsSubscriberService = EmptyVmsSubscriberService()
     private val appFocusServiceImpl = AppFocusServiceImpl(appFocusService)
     private val carMediaServiceImpl = CarMediaServiceImpl(carMediaService)
@@ -59,7 +59,7 @@ class CarServer(
             Car.CAR_UX_RESTRICTION_SERVICE -> uxRestrictionsService
             Car.CAR_NAVIGATION_SERVICE -> navigationService
             Car.PROPERTY_SERVICE -> propertyServiceImpl
-            Car.POWER_SERVICE -> powerService
+            Car.POWER_SERVICE -> powerServiceImpl
             Car.INFO_SERVICE -> propertyServiceImpl
             Car.APP_FOCUS_SERVICE -> appFocusServiceImpl
             Car.VMS_SUBSCRIBER_SERVICE -> vmsSubscriberService
