@@ -26,6 +26,7 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     private val tokenInput: TextInputEditText by lazy { findViewById(R.id.settingsTokenInput) }
     private val autoStartSwitch: MaterialSwitch by lazy { findViewById(R.id.abrpAutoStartSwitch) }
     private val mapsAutoOpenSwitch: MaterialSwitch by lazy { findViewById(R.id.mapsAutoOpenSwitch) }
+    private val mapsAutoStartOnBootSwitch: MaterialSwitch by lazy { findViewById(R.id.mapsAutoStartOnBootSwitch) }
     private val adbHostInput: TextInputEditText by lazy { findViewById(R.id.adbHostInput) }
     private val adbPortInput: TextInputEditText by lazy { findViewById(R.id.adbPortInput) }
     private val instrumentDisplayIdInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.instrumentDisplayIdInput) }
@@ -80,6 +81,10 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
         mapsAutoOpenSwitch.isChecked = SettingsStore.getValue(
             SettingsStore.MAPS_AUTO_OPEN,
             SettingsStore.DEFAULT_MAPS_AUTO_OPEN
+        )
+        mapsAutoStartOnBootSwitch.isChecked = SettingsStore.getValue(
+            SettingsStore.MAPS_AUTO_START_ON_BOOT,
+            SettingsStore.DEFAULT_MAPS_AUTO_START_ON_BOOT
         )
         loadInstrumentDisplays()
         instrumentDisplayIdInput.threshold = 0
@@ -213,5 +218,6 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     private fun saveInstrumentDisplaySection(displayId: Int) {
         SettingsStore.setValue(SettingsStore.INSTRUMENT_DISPLAY_ID, displayId)
         SettingsStore.setValue(SettingsStore.MAPS_AUTO_OPEN, mapsAutoOpenSwitch.isChecked)
+        SettingsStore.setValue(SettingsStore.MAPS_AUTO_START_ON_BOOT, mapsAutoStartOnBootSwitch.isChecked)
     }
 }

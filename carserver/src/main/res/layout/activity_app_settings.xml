@@ -149,6 +149,14 @@
                     android:text="Auto-open Maps navigation"
                     android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
 
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/mapsAutoStartOnBootSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Start Maps when the device boots"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/instrumentDisplayIdLayout"
                     android:layout_width="match_parent"

@@ -19,11 +19,13 @@ object SettingsStore : DataStoreBase("settings") {
     val SETTINGS_ADB_PORT = stringPreferencesKey("settings_adb_port")
     val INSTRUMENT_DISPLAY_ID = intPreferencesKey("settings_instrument_display_id")
     val MAPS_AUTO_OPEN = booleanPreferencesKey("settings_maps_auto_open")
+    val MAPS_AUTO_START_ON_BOOT = booleanPreferencesKey("settings_maps_auto_start_on_boot")
 
     const val DEFAULT_ADB_HOST = "localhost"
     const val DEFAULT_ADB_PORT = "5555"
     const val DEFAULT_INSTRUMENT_DISPLAY_ID = 0
     const val DEFAULT_MAPS_AUTO_OPEN = false
+    const val DEFAULT_MAPS_AUTO_START_ON_BOOT = false
 
     override fun init(context: Context) {
         super.init(context)

@@ -9,20 +9,31 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 object WirelessAdbManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun executeShellCommand(command: String) {
+        scope.launch {
+            executeConfiguredCommand(command)
+        }
+    }
+
+    suspend fun executeShellCommandAndWait(command: String) {
+        withContext(Dispatchers.IO) {
+            executeConfiguredCommand(command)
+        }
+    }
+
+    private fun executeConfiguredCommand(command: String) {
         val host = SettingsStore.getValue(SettingsStore.SETTINGS_ADB_HOST, SettingsStore.DEFAULT_ADB_HOST)
         val port = SettingsStore.getValue(SettingsStore.SETTINGS_ADB_PORT, SettingsStore.DEFAULT_ADB_PORT).toIntOrNull()
         if (port == null || port !in 1..65535) {
             LogUtils.e(TAG, "WirelessAdbManager: invalid configured ADB port")
             return
         }
-        scope.launch {
-            executeCommand(host, port, command)
-        }
+        executeCommand(host, port, command)
     }
 
     private fun getOrCreateAdbKeyPair(): AdbKeyPair? {
