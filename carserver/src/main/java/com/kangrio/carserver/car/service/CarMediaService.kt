@@ -1,6 +1,5 @@
 package com.kangrio.carserver.car.service
 
-import android.car.media.ICarMedia
 import android.car.media.ICarMediaSourceListener
 import android.content.ComponentName
 import android.os.IBinder
@@ -9,19 +8,31 @@ import com.kangrio.carserver.util.LogUtils
 import com.kangrio.carserver.util.TAG
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.collections.set
 
-class CarMediaService : ICarMedia.Stub() {
+class CarMediaService {
     @Volatile
-    private var mediaSource: ComponentName? = null
+    private var lastMediaSource: ComponentName? = null
+    //    private var mediaSources: ConcurrentHashMap<Int, ComponentName>? = null
     private val iCarMediaSourceListeners = CopyOnWriteArrayList<ICarMediaSourceListener>()
     private val deathRecipients = ConcurrentHashMap<IBinder, IBinder.DeathRecipient>()
-
-    override fun getMediaSource(): ComponentName? {
-        return mediaSource
+    fun getLastMediaSources(p0: Int): List<ComponentName?> {
+        return lastMediaSource?.let {
+            listOf(it)
+        } ?: emptyList()
     }
 
-    override fun registerMediaSourceListener(
-        listener: ICarMediaSourceListener
+    fun getMediaSource(id: Int): ComponentName? {
+        return lastMediaSource
+    }
+
+    fun isIndependentPlaybackConfig(): Boolean {
+        return false
+    }
+
+    fun registerMediaSourceListener(
+        listener: ICarMediaSourceListener,
+        id: Int
     ) {
         LogUtils.i(TAG, "registerMediaSourceListener=$listener")
         val binder = listener.asBinder()
@@ -42,8 +53,13 @@ class CarMediaService : ICarMedia.Stub() {
         }
     }
 
-    override fun unregisterMediaSourceListener(
-        listener: ICarMediaSourceListener
+    fun setIndependentPlaybackConfig(p0: Boolean) {
+        LogUtils.i(TAG, "setIndependentPlaybackConfig p0=$p0")
+    }
+
+    fun unregisterMediaSourceListener(
+        listener: ICarMediaSourceListener,
+        id: Int
     ) {
         LogUtils.i(TAG, "unregisterMediaSourceListener=$listener")
         val binder = listener.asBinder()
@@ -53,15 +69,15 @@ class CarMediaService : ICarMedia.Stub() {
         }
     }
 
-    override fun setMediaSource(component: ComponentName) {
+    fun setMediaSource(component: ComponentName, id: Int) {
         LogUtils.i(TAG, "setMediaSource component=$component")
-        mediaSource = component
+        lastMediaSource = component
         iCarMediaSourceListeners.forEach { listener ->
             try {
                 listener.onMediaSourceChanged(component)
             } catch (e: RemoteException) {
                 LogUtils.e(TAG, "Failed to notify listener", e)
-                unregisterMediaSourceListener(listener)
+                unregisterMediaSourceListener(listener, id)
             }
         }
     }

@@ -3,11 +3,10 @@ package com.kangrio.carserver.car
 import android.car.Car
 import android.car.ICar
 import android.os.IBinder
-import com.kangrio.carserver.util.LogUtils
-import com.kangrio.carserver.util.TAG
 import com.kangrio.carserver.car.service.AppFocusService
 import com.kangrio.carserver.car.service.AppFocusServiceImpl
 import com.kangrio.carserver.car.service.CarMediaService
+import com.kangrio.carserver.car.service.CarMediaServiceImpl
 import com.kangrio.carserver.car.service.EmptyPowerService
 import com.kangrio.carserver.car.service.EmptySensorService
 import com.kangrio.carserver.car.service.EmptyVmsSubscriberService
@@ -16,15 +15,21 @@ import com.kangrio.carserver.car.service.UxRestrictionsService
 import com.kangrio.carserver.car.service.property.IPropertyUpdater
 import com.kangrio.carserver.car.service.property.PropertyService
 import com.kangrio.carserver.car.service.property.PropertyServiceImpl
+import com.kangrio.carserver.util.LogUtils
+import com.kangrio.carserver.util.TAG
 
-class CarServer(propertyService: PropertyService, appFocusService: AppFocusService) : ICar.Stub() {
+class CarServer(
+    propertyService: PropertyService = PropertyService(),
+    appFocusService: AppFocusService = AppFocusService(),
+    carMediaService: CarMediaService = CarMediaService(),
+) : ICar.Stub() {
     private val sensorService = EmptySensorService()
     private val uxRestrictionsService = UxRestrictionsService()
     private val navigationService = InstrumentClusterNavigation()
     private val powerService = EmptyPowerService()
     private val vmsSubscriberService = EmptyVmsSubscriberService()
     private val appFocusServiceImpl = AppFocusServiceImpl(appFocusService)
-    private val carMediaService = CarMediaService()
+    private val carMediaServiceImpl = CarMediaServiceImpl(carMediaService)
     private val propertyServiceImpl = PropertyServiceImpl(propertyService)
     private val propertyUpdater = IPropertyUpdater.create(propertyService)
 
@@ -58,7 +63,7 @@ class CarServer(propertyService: PropertyService, appFocusService: AppFocusServi
             Car.INFO_SERVICE -> propertyServiceImpl
             Car.APP_FOCUS_SERVICE -> appFocusServiceImpl
             Car.VMS_SUBSCRIBER_SERVICE -> vmsSubscriberService
-            Car.CAR_MEDIA_SERVICE -> carMediaService
+            Car.CAR_MEDIA_SERVICE -> carMediaServiceImpl
             else -> null
         }
         LogUtils.i(TAG, "getCarService serviceName=$serviceName found=${service != null}")

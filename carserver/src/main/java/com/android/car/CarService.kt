@@ -26,9 +26,7 @@ import com.kangrio.carserver.util.LogUtils
 import com.kangrio.carserver.util.TAG
 
 class CarService : Service() {
-    private val propertyService = PropertyService()
-    private val appFocusService = AppFocusService()
-    private val carServer = CarServer(propertyService, appFocusService)
+    private val carServer = CarServer()
 
     override fun onCreate() {
         super.onCreate()
