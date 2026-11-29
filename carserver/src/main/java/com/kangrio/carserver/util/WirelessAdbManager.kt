@@ -21,7 +21,7 @@ object WirelessAdbManager {
         scope.launch {
             val result = try {
                 val keyPair = getOrCreateAdbKeyPair()
-                val dadb = if (keyPair != null) Dadb.create(host, port, keyPair) else Dadb.create(host, port)
+                val dadb = Dadb.create(host, port, keyPair, DADB_CONNECT_TIMEOUT_MILLIS)
                 dadb.use { connection ->
                     val response = connection.shell("echo carservice-adb-test")
                     if (response.exitCode == 0) {
@@ -87,11 +87,7 @@ object WirelessAdbManager {
         var dadb: Dadb? = null
         try {
             val keyPair = getOrCreateAdbKeyPair()
-            dadb = if (keyPair != null) {
-                Dadb.create(host, port, keyPair)
-            } else {
-                Dadb.create(host, port)
-            }
+            dadb = Dadb.create(host, port, keyPair, DADB_CONNECT_TIMEOUT_MILLIS)
 
             val response = dadb.shell(command)
             LogUtils.i(TAG, "WirelessAdbManager: exitCode=${response.exitCode}, output='${response.output}'")
@@ -105,4 +101,6 @@ object WirelessAdbManager {
             }
         }
     }
+
+    private const val DADB_CONNECT_TIMEOUT_MILLIS = 10_000
 }
