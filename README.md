@@ -10,15 +10,15 @@ CarService-AOSP fills that gap. It provides a CarService that can be added to a 
 
 ## Supported Versions
 
-| AOSP version | API level | Status        |
-|--------------|-----------|---------------|
-| Android 10   | 29        | In development |
-| Android 11+  | 30+       | Planned       |
+| AOSP version | API level | Build flavor | Status |
+|--------------|-----------|--------------|--------|
+| Android 10   | 29        | `sdk29`       | Supported |
+| Android 12L  | 32        | `sdk32`       | Supported |
 
 ## Download
 Telegram: [https://t.me/GStore000](https://t.me/GStore000)
 
-Note: You need to patch the APK yourself using https://github.com/kangrio/CarService-patches. The APK must have a minSdkVersion of 29 or lower.
+Note: You need to patch the APK yourself using https://github.com/kangrio/CarService-patches. Set `sdkVersion` to match the CarService build flavor: 29 or 32.
 
 ## Usage
 
@@ -48,8 +48,12 @@ The following Android Automotive apps have been tested and confirmed to run with
 
 - CarService running on standard (non-Automotive) AOSP
 - Car API surface (`android.car.*`) for automotive apps
-- Support for running Google Maps Automotive
-- Built against AOSP Android 10 (API 29)
+- Google Maps navigation auto-open on a selected instrument display, with optional startup on boot
+- Spoken navigation summaries with configurable language, TTS engine, delay, and speech speed
+- Wireless ADB configuration and connection testing for display launch commands
+- BYD Mate vehicle telemetry through a local webhook
+- Vehicle settings to enable or disable supported Maps data providers
+- Android 10 (API 29, `sdk29`) and Android 12L (API 32, `sdk32`)
 
 ## BYD Mate Webhook Configuration
 
