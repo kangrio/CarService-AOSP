@@ -7,7 +7,7 @@ import android.widget.Button
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import com.kangrio.carserver.activity.AbrpSettings
+import com.kangrio.carserver.activity.AppSettingsActivity
 import com.kangrio.carserver.activity.PermissionActivity
 import com.kangrio.carserver.activity.SelfCheckActivity
 import com.kangrio.carserver.activity.VehicleSettings
@@ -29,10 +29,10 @@ class MainActivity : AppCompatActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val selfCheckButton: Button by lazy { findViewById(R.id.selfCheckButton) }
     private val openMapsButton: Button by lazy { findViewById(R.id.openMapsButton) }
-    private val abrpSettingsButton: Button by lazy { findViewById(R.id.abrpSettingsButton) }
     private val vehicleSettingsButton: Button by lazy { findViewById(R.id.vehicleSettingsButton) }
     private val debugButton: Button by lazy { findViewById(R.id.debugButton) }
     private val checkOtaButton: Button by lazy { findViewById(R.id.checkOtaButton) }
+    private val appSettingsButton: Button by lazy { findViewById(R.id.appSettingsButton) }
     private var availableUpdate: ReleaseInfo? = null
     private var debugDialog: DebugDialog? = null
 
@@ -50,11 +50,17 @@ class MainActivity : AppCompatActivity() {
 
         setSelfCheckButton()
         setOpenMapsButton()
-        setAbrpSettingsButton()
         setVehicleSettingsButton()
         setupDebugButton()
         setupCheckOtaButton()
         ensureOtaUpdate()
+        setAppSettingsButton()
+    }
+
+    fun setAppSettingsButton() {
+        appSettingsButton.setOnClickListener {
+            startActivity(Intent(this, AppSettingsActivity::class.java))
+        }
     }
 
     fun ensureOtaUpdate() {
@@ -92,12 +98,6 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             startActivity(intent)
-        }
-    }
-
-    fun setAbrpSettingsButton() {
-        abrpSettingsButton.setOnClickListener {
-            startActivity(Intent(this, AbrpSettings::class.java))
         }
     }
 
