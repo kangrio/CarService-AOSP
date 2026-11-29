@@ -8,9 +8,10 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import com.google.protobuf.CodedInputStream
+import android.car.cluster.navigation.NavigationState.Destination
+import android.car.cluster.navigation.NavigationState.Distance
+import android.car.cluster.navigation.NavigationState.NavigationStateProto
 import com.kangrio.carserver.datastore.SettingsStore
-import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -155,19 +156,14 @@ internal object NavigationSpeech {
         else -> "This is a navigation speech test."
     }
 
-    fun speakWhenNavigationStarts(context: Context, state: ByteArray) {
-        val text = try {
-            LogUtils.i(TAG, "Parsing navigation details for speech")
-            val language = SettingsStore.getValue(
-                SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_LANGUAGE,
-                SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_LANGUAGE
-            )
-            speechLocale = if (language == "system") Locale.getDefault() else Locale.forLanguageTag(language)
-            formatNavigationDetails(state, speechLocale)
-        } catch (e: IOException) {
-            LogUtils.w(TAG, "Could not parse navigation details for speech", e)
-            null
-        }
+    fun speakWhenNavigationStarts(context: Context, state: NavigationStateProto) {
+        LogUtils.i(TAG, "Parsing navigation details for speech")
+        val language = SettingsStore.getValue(
+            SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_LANGUAGE,
+            SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_LANGUAGE
+        )
+        speechLocale = if (language == "system") Locale.getDefault() else Locale.forLanguageTag(language)
+        val text = formatNavigationDetails(state, speechLocale)
         if (text.isNullOrBlank()) {
             LogUtils.w(TAG, "Navigation state has no destination summary to speak")
             return
@@ -334,102 +330,34 @@ internal object NavigationSpeech {
         LogUtils.i(TAG, "Text-to-speech speak result=$result")
     }
 
-    private fun formatNavigationDetails(bytes: ByteArray, locale: Locale): String? {
-        var destination: DestinationDetails? = null
-        val input = CodedInputStream.newInstance(bytes)
-        while (true) {
-            when (val tag = input.readTag()) {
-                0 -> break
-                NAVIGATION_DESTINATION_TAG -> if (destination == null) {
-                    destination = parseDestination(input.readByteArray())
-                } else {
-                    input.skipField(tag)
-                }
-                else -> input.skipField(tag)
-            }
-        }
-
-        val summary = destination ?: return null
+    private fun formatNavigationDetails(state: NavigationStateProto, locale: Locale): String? {
+        val destination = state.destinationsList.firstOrNull() ?: return null
         val details = mutableListOf<String>()
         val phrases = SpeechPhrases.forLocale(locale)
-        summary.distance?.takeIf { it.isNotBlank() }?.let { details += "${phrases.distance} $it" }
-        summary.travelTime?.takeIf { it.isNotBlank() }?.let { details += "${phrases.travelTime} $it" }
-        summary.arrivalTime?.let { details += "${phrases.arrival} $it" }
-        summary.traffic?.let { details += "${phrases.traffic} $it" }
+        formatDistance(destination.distance)?.let { details += "${phrases.distance} $it" }
+        val duration = destination.formattedDurationUntilArrival
+        if (duration.isNotBlank()) details += "${phrases.travelTime} $duration"
+        if (destination.hasEstimatedTimeAtArrival()) {
+            formatArrivalTime(destination.estimatedTimeAtArrival.seconds)
+                ?.let { details += "${phrases.arrival} $it" }
+        }
+        trafficDescription(destination.traffic)?.let { details += "${phrases.traffic} $it" }
         return details.takeIf { it.isNotEmpty() }?.joinToString(". ")?.plus(".")
     }
 
-    private fun parseDestination(bytes: ByteArray): DestinationDetails {
-        var title: String? = null
-        var address: String? = null
-        var distance: String? = null
-        var arrivalTimestamp: Long? = null
-        var arrivalText: String? = null
-        var travelTime: String? = null
-        var traffic: String? = null
-        val input = CodedInputStream.newInstance(bytes)
-        while (true) {
-            when (val tag = input.readTag()) {
-                0 -> break
-                DESTINATION_TITLE_TAG -> title = input.readString()
-                DESTINATION_ADDRESS_TAG -> address = input.readString()
-                DESTINATION_DISTANCE_TAG -> distance = parseDistance(input.readByteArray())
-                DESTINATION_ARRIVAL_TIMESTAMP_TAG -> arrivalTimestamp = parseTimestamp(input.readByteArray())
-                DESTINATION_TRAFFIC_TAG -> traffic = trafficDescription(input.readEnum())
-                DESTINATION_TRAVEL_TIME_TAG -> travelTime = input.readString()
-                DESTINATION_ARRIVAL_TEXT_TAG -> arrivalText = input.readString()
-                else -> input.skipField(tag)
-            }
+    private fun formatDistance(distance: Distance): String? {
+        if (distance.displayValue.isNotBlank()) {
+            val unit = distanceUnit(distance.displayUnits) ?: return distance.displayValue
+            return "${distance.displayValue} $unit".also { LogUtils.i(TAG, "Distance=$it") }
         }
-        val arrival = arrivalText?.takeIf { it.isNotBlank() }
-            ?: arrivalTimestamp?.let(::formatArrivalTime)
-        return DestinationDetails(
-            title = title?.takeIf { it.isNotBlank() } ?: address?.takeIf { it.isNotBlank() },
-            distance = distance,
-            travelTime = travelTime,
-            arrivalTime = arrival,
-            traffic = traffic
-        )
-    }
-
-    private fun parseDistance(bytes: ByteArray): String? {
-        var displayValue: String? = null
-        var units: String? = null
-        var meters: Int? = null
-        val input = CodedInputStream.newInstance(bytes)
-        while (true) {
-            when (val tag = input.readTag()) {
-                0 -> break
-                DISTANCE_METERS_TAG -> meters = input.readInt32()
-                DISTANCE_DISPLAY_VALUE_TAG -> displayValue = input.readString()
-                DISTANCE_DISPLAY_UNITS_TAG -> units = distanceUnit(input.readEnum())
-                else -> input.skipField(tag)
-            }
+        val meters = distance.meters
+        if (meters <= 0) return null
+        return if (meters >= 1000) {
+            val unit = if (speechLocale.language == "th") "กิโลเมตร" else "kilometers"
+            String.format(speechLocale, "%.1f $unit", meters / 1000f)
+        } else {
+            "$meters ${if (speechLocale.language == "th") "เมตร" else "meters"}"
         }
-        if (!displayValue.isNullOrBlank()) {
-            return if (units.isNullOrBlank()) displayValue else "$displayValue $units"
-        }
-        return meters?.let { value ->
-            if (value >= 1000) {
-                val unit = if (speechLocale.language == "th") "กิโลเมตร" else "kilometers"
-                String.format(speechLocale, "%.1f $unit", value / 1000f)
-            } else {
-                "$value ${if (speechLocale.language == "th") "เมตร" else "meters"}"
-            }
-        }
-    }
-
-    private fun parseTimestamp(bytes: ByteArray): Long? {
-        var seconds: Long? = null
-        val input = CodedInputStream.newInstance(bytes)
-        while (true) {
-            when (val tag = input.readTag()) {
-                0 -> break
-                TIMESTAMP_SECONDS_TAG -> seconds = input.readInt64()
-                else -> input.skipField(tag)
-            }
-        }
-        return seconds
     }
 
     private fun formatArrivalTime(seconds: Long): String? = try {
@@ -442,17 +370,35 @@ internal object NavigationSpeech {
         null
     }
 
-    private fun distanceUnit(value: Int): String? = when (value) {
-        1 -> "meters"
-        2 -> "kilometers"
-        3 -> "miles"
-        4 -> "feet"
-        5 -> "yards"
-        else -> null
+    private fun distanceUnit(value: Distance.Unit): String? {
+        val unitIndex = when (value) {
+            Distance.Unit.METERS -> 0
+            Distance.Unit.KILOMETERS -> 1
+            Distance.Unit.MILES -> 2
+            Distance.Unit.FEET -> 3
+            Distance.Unit.YARDS -> 4
+            else -> return null
+        }
+        val localizedUnits = when (speechLocale.language) {
+            "th" -> listOf("เมตร", "กิโลเมตร", "ไมล์", "ฟุต", "หลา")
+            "zh" -> listOf("米", "公里", "英里", "英尺", "码")
+            "ja" -> listOf("メートル", "キロメートル", "マイル", "フィート", "ヤード")
+            "ko" -> listOf("미터", "킬로미터", "마일", "피트", "야드")
+            "fr" -> listOf("mètres", "kilomètres", "miles", "pieds", "yards")
+            "de" -> listOf("Meter", "Kilometer", "Meilen", "Fuß", "Yards")
+            "es" -> listOf("metros", "kilómetros", "millas", "pies", "yardas")
+            "it" -> listOf("metri", "chilometri", "miglia", "piedi", "iarde")
+            "pt" -> listOf("metros", "quilómetros", "milhas", "pés", "jardas")
+            "ru" -> listOf("метры", "километры", "мили", "футы", "ярды")
+            "in" -> listOf("meter", "kilometer", "mil", "kaki", "yard")
+            "vi" -> listOf("mét", "kilômét", "dặm", "feet", "yard")
+            else -> listOf("meters", "kilometers", "miles", "feet", "yards")
+        }
+        return localizedUnits[unitIndex]
     }
 
-    private fun trafficDescription(value: Int): String? = when (value) {
-        1 -> when (speechLocale.language) {
+    private fun trafficDescription(value: Destination.Traffic): String? = when (value) {
+        Destination.Traffic.HIGH -> when (speechLocale.language) {
             "th" -> "หนาแน่น"
             "zh" -> "拥堵"
             "ja" -> "混雑"
@@ -467,7 +413,7 @@ internal object NavigationSpeech {
             "vi" -> "đông"
             else -> "heavy"
         }
-        2 -> when (speechLocale.language) {
+        Destination.Traffic.MEDIUM -> when (speechLocale.language) {
             "th" -> "ปานกลาง"
             "zh" -> "中等"
             "ja" -> "やや混雑"
@@ -482,7 +428,7 @@ internal object NavigationSpeech {
             "vi" -> "vừa phải"
             else -> "moderate"
         }
-        3 -> when (speechLocale.language) {
+        Destination.Traffic.LOW -> when (speechLocale.language) {
             "th" -> "คล่องตัว"
             "zh" -> "畅通"
             "ja" -> "空いています"
@@ -499,14 +445,6 @@ internal object NavigationSpeech {
         }
         else -> null
     }
-
-    private data class DestinationDetails(
-        val title: String?,
-        val distance: String?,
-        val travelTime: String?,
-        val arrivalTime: String?,
-        val traffic: String?
-    )
 
     private data class SpeechPhrases(
         val distance: String,
@@ -533,16 +471,4 @@ internal object NavigationSpeech {
         }
     }
 
-    private const val NAVIGATION_DESTINATION_TAG = 18
-    private const val DESTINATION_TITLE_TAG = 10
-    private const val DESTINATION_ADDRESS_TAG = 18
-    private const val DESTINATION_DISTANCE_TAG = 26
-    private const val DESTINATION_ARRIVAL_TIMESTAMP_TAG = 34
-    private const val DESTINATION_TRAFFIC_TAG = 56
-    private const val DESTINATION_TRAVEL_TIME_TAG = 66
-    private const val DESTINATION_ARRIVAL_TEXT_TAG = 74
-    private const val DISTANCE_METERS_TAG = 8
-    private const val DISTANCE_DISPLAY_VALUE_TAG = 18
-    private const val DISTANCE_DISPLAY_UNITS_TAG = 24
-    private const val TIMESTAMP_SECONDS_TAG = 8
 }

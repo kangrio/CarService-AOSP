@@ -9,11 +9,11 @@ import com.kangrio.carserver.util.TAG
 import com.kangrio.carserver.datastore.SettingsStore
 import com.kangrio.carserver.util.WirelessAdbManager
 import com.kangrio.carserver.util.NavigationSpeech
-import com.google.protobuf.CodedInputStream
-import java.io.IOException
+import android.car.cluster.navigation.NavigationState.NavigationStateProto
+import com.google.protobuf.InvalidProtocolBufferException
 
 class InstrumentClusterNavigationService {
-    private var lastNavigationState: ByteArray? = null
+    private var lastNavigationState: NavigationStateProto? = null
 
     lateinit var carNavigationInstrumentCluster: CarNavigationInstrumentCluster
 
@@ -32,10 +32,15 @@ class InstrumentClusterNavigationService {
             return
         }
 
-        val navigationState = bundle?.getByteArray(NAV_STATE_PROTO_BUNDLE_KEY)
-        val wasNavigating = lastNavigationState?.let(::hasNavigationSteps) == true
-        lastNavigationState = navigationState?.copyOf()
-        val isNavigating = navigationState?.let(::hasNavigationSteps) == true
+        val navigationState = try {
+            bundle?.getByteArray(NAV_STATE_PROTO_BUNDLE_KEY)?.let(NavigationStateProto::parseFrom)
+        } catch (e: InvalidProtocolBufferException) {
+            LogUtils.w(TAG, "Invalid navigation state protobuf", e)
+            null
+        }
+        val wasNavigating = lastNavigationState?.stepsCount?.let { it > 0 } == true
+        lastNavigationState = navigationState
+        val isNavigating = navigationState?.stepsCount?.let { it > 0 } == true
         LogUtils.i(TAG, "onNavigationStateChanged navigating=$isNavigating")
 
         if (!isNavigating || wasNavigating) {
@@ -80,26 +85,8 @@ class InstrumentClusterNavigationService {
         }
     }
 
-    private fun hasNavigationSteps(bytes: ByteArray): Boolean {
-        return try {
-            val input = CodedInputStream.newInstance(bytes)
-            while (true) {
-                val tag = input.readTag()
-                if (tag == 0) return false
-                // NavigationStateProto.steps is repeated field 1 (length-delimited).
-                if (tag == NAVIGATION_STEPS_TAG) return true
-                if (!input.skipField(tag)) return false
-            }
-            false
-        } catch (e: IOException) {
-            LogUtils.w(TAG, "Invalid navigation state protobuf", e)
-            false
-        }
-    }
-
     private companion object {
         const val NAV_STATE_PROTO_BUNDLE_KEY = "navstate2"
-        const val NAVIGATION_STEPS_TAG = 10
         const val MAPS_PACKAGE = "com.google.android.apps.maps"
         const val MAPS_ACTIVITY = "com.google.android.maps.LimitedMapsActivity"
     }
