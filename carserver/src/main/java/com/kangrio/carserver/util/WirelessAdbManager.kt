@@ -1,0 +1,55 @@
+package com.kangrio.carserver.util
+
+import com.kangrio.carserver.App
+import dadb.AdbKeyPair
+import dadb.Dadb
+import java.io.File
+
+object WirelessAdbManager {
+    private fun getOrCreateAdbKeyPair(): AdbKeyPair? {
+        return try {
+            val appFilesDir = App.getAppContext().filesDir
+            val adbDir = File(appFilesDir, ".android").apply { mkdirs() }
+            val privKey = File(adbDir, "adbkey")
+            val pubKey = File(adbDir, "adbkey.pub")
+
+            if (!privKey.exists() || !pubKey.exists()) {
+                LogUtils.i(TAG, "WirelessAdbManager: generating adb key pair in ${adbDir.absolutePath}")
+                AdbKeyPair.generate(privKey, pubKey)
+            }
+
+            if (privKey.exists() && pubKey.exists()) {
+                AdbKeyPair.read(privKey, pubKey)
+            } else {
+                null
+            }
+        } catch (t: Throwable) {
+            LogUtils.w(TAG, "WirelessAdbManager: failed to resolve keyPair: ${t.message}")
+            null
+        }
+    }
+
+    private fun executeCommand(host: String, port: Int, command: String) {
+        LogUtils.i(TAG, "WirelessAdbManager: connecting to $host:$port to execute: $command")
+        var dadb: Dadb? = null
+        try {
+            val keyPair = getOrCreateAdbKeyPair()
+            dadb = if (keyPair != null) {
+                Dadb.create(host, port, keyPair)
+            } else {
+                Dadb.create(host, port)
+            }
+
+            val response = dadb.shell(command)
+            LogUtils.i(TAG, "WirelessAdbManager: exitCode=${response.exitCode}, output='${response.output}'")
+        } catch (t: Throwable) {
+            LogUtils.e(TAG, "WirelessAdbManager: error executing via dadb", t)
+        } finally {
+            try {
+                dadb?.close()
+            } catch (t: Throwable) {
+                // ignore
+            }
+        }
+    }
+}

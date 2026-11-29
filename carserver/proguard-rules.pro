@@ -5,4 +5,5 @@
 # Stub
 -keep class android.** { *; }
 -keep class com.android.car.** { *; }
+-keep class dadb.** { *; }
 -dontwarn *
