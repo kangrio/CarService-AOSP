@@ -8,34 +8,39 @@ import android.car.IAppFocusOwnershipCallback
 import android.os.RemoteCallbackList
 import com.kangrio.carserver.util.LogUtils
 
-class AppFocusService : IAppFocus.Stub() {
+class AppFocusService {
     private val TAG = "AppFocusService"
     private val listeners = RemoteCallbackList<IAppFocusListener>()
     private val owners = mutableMapOf<Int, IAppFocusOwnershipCallback>()
 
-    override fun registerFocusListener(callback: IAppFocusListener?, appType: Int) {
+    fun registerFocusListener(callback: IAppFocusListener?, appType: Int) {
         LogUtils.i(TAG, "app_focus.registerFocusListener appType=$appType callback=$callback")
         if (callback != null) listeners.register(callback)
     }
 
-    override fun unregisterFocusListener(callback: IAppFocusListener?, appType: Int) {
+    fun unregisterFocusListener(callback: IAppFocusListener?, appType: Int) {
         LogUtils.i(TAG, "app_focus.unregisterFocusListener appType=$appType callback=$callback")
         if (callback != null) listeners.unregister(callback)
     }
 
-    override fun getActiveAppTypes(): IntArray {
+    fun getActiveAppTypes(): IntArray {
         val activeTypes = owners.keys.toIntArray()
         LogUtils.i(TAG, "app_focus.getActiveAppTypes count=${activeTypes.size}")
         return activeTypes
     }
 
-    override fun isOwningFocus(callback: IAppFocusOwnershipCallback?, appType: Int): Boolean {
+    fun getAppTypeOwner(type: Int): List<String?> {
+        LogUtils.i(TAG, "app_focus.getAppTypeOwner appType=$type")
+        return listOf()
+    }
+
+    fun isOwningFocus(callback: IAppFocusOwnershipCallback?, appType: Int): Boolean {
         val owning = callback != null && owners[appType]?.asBinder() == callback.asBinder()
         LogUtils.i(TAG, "app_focus.isOwningFocus appType=$appType owning=$owning callback=$callback")
         return owning
     }
 
-    override fun requestAppFocus(callback: IAppFocusOwnershipCallback?, appType: Int): Int {
+    fun requestAppFocus(callback: IAppFocusOwnershipCallback?, appType: Int): Int {
         LogUtils.i(TAG, "app_focus.requestAppFocus appType=$appType callback=$callback")
         if (callback == null) return APP_FOCUS_REQUEST_FAILED
         owners[appType] = callback
@@ -44,7 +49,7 @@ class AppFocusService : IAppFocus.Stub() {
         return APP_FOCUS_REQUEST_SUCCEEDED
     }
 
-    override fun abandonAppFocus(callback: IAppFocusOwnershipCallback?, appType: Int) {
+    fun abandonAppFocus(callback: IAppFocusOwnershipCallback?, appType: Int) {
         LogUtils.i(TAG, "app_focus.abandonAppFocus appType=$appType callback=$callback")
         if (callback != null && owners[appType]?.asBinder() == callback.asBinder()) {
             owners.remove(appType)
