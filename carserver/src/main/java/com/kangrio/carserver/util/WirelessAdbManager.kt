@@ -1,11 +1,30 @@
 package com.kangrio.carserver.util
 
 import com.kangrio.carserver.App
+import com.kangrio.carserver.datastore.SettingsStore
 import dadb.AdbKeyPair
 import dadb.Dadb
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 object WirelessAdbManager {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun executeShellCommand(command: String) {
+        val host = SettingsStore.getValue(SettingsStore.SETTINGS_ADB_HOST, SettingsStore.DEFAULT_ADB_HOST)
+        val port = SettingsStore.getValue(SettingsStore.SETTINGS_ADB_PORT, SettingsStore.DEFAULT_ADB_PORT).toIntOrNull()
+        if (port == null || port !in 1..65535) {
+            LogUtils.e(TAG, "WirelessAdbManager: invalid configured ADB port")
+            return
+        }
+        scope.launch {
+            executeCommand(host, port, command)
+        }
+    }
+
     private fun getOrCreateAdbKeyPair(): AdbKeyPair? {
         return try {
             val appFilesDir = App.getAppContext().filesDir

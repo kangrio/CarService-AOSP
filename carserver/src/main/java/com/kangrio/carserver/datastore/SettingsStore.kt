@@ -2,6 +2,7 @@ package com.kangrio.carserver.datastore
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
@@ -16,9 +17,13 @@ object SettingsStore : DataStoreBase("settings") {
 
     val SETTINGS_ADB_HOST = stringPreferencesKey("settings_adb_host")
     val SETTINGS_ADB_PORT = stringPreferencesKey("settings_adb_port")
+    val INSTRUMENT_DISPLAY_ID = intPreferencesKey("settings_instrument_display_id")
+    val MAPS_AUTO_OPEN = booleanPreferencesKey("settings_maps_auto_open")
 
     const val DEFAULT_ADB_HOST = "localhost"
     const val DEFAULT_ADB_PORT = "5555"
+    const val DEFAULT_INSTRUMENT_DISPLAY_ID = 0
+    const val DEFAULT_MAPS_AUTO_OPEN = false
 
     override fun init(context: Context) {
         super.init(context)
