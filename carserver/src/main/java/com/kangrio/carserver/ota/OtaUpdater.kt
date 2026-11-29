@@ -110,8 +110,8 @@ object OtaUpdater {
             SettingsStore.setValue(SettingsStore.SETTINGS_LAST_OTA_CHECK_TIME, System.currentTimeMillis())
 
             val apkAsset = release.assets.firstOrNull { asset ->
-                val targetSdk = context.applicationInfo.targetSdkVersion
-                asset.name.endsWith(".apk", ignoreCase = true) && asset.name.contains("sdk$targetSdk")
+                val minSdk = context.applicationInfo.minSdkVersion
+                asset.name.endsWith(".apk", ignoreCase = true) && asset.name.contains("sdk$minSdk")
             } ?: run {
                 LogUtils.w(TAG, "No APK asset found in release ${release.tag_name}")
                 return@withContext null
