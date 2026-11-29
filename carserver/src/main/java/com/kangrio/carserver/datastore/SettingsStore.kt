@@ -31,7 +31,7 @@ object SettingsStore : DataStoreBase("settings") {
     const val DEFAULT_INSTRUMENT_DISPLAY_ID = 0
     const val DEFAULT_MAPS_AUTO_OPEN = false
     const val DEFAULT_MAPS_AUTO_START_ON_BOOT = false
-    const val DEFAULT_MAPS_NAVIGATION_SPEECH_ENABLED = true
+    const val DEFAULT_MAPS_NAVIGATION_SPEECH_ENABLED = false
     const val DEFAULT_MAPS_NAVIGATION_SPEECH_LANGUAGE = "system"
     const val DEFAULT_MAPS_NAVIGATION_SPEECH_ENGINE = "system"
     const val DEFAULT_MAPS_NAVIGATION_SPEECH_DELAY_SECONDS = 5
