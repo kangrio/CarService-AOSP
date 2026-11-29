@@ -8,6 +8,7 @@ import com.kangrio.carserver.util.LogUtils
 import com.kangrio.carserver.util.TAG
 import com.kangrio.carserver.datastore.SettingsStore
 import com.kangrio.carserver.util.WirelessAdbManager
+import com.kangrio.carserver.util.NavigationSpeech
 import com.google.protobuf.CodedInputStream
 import java.io.IOException
 
@@ -40,13 +41,22 @@ class InstrumentClusterNavigationService {
         if (!isNavigating || wasNavigating) {
             return
         }
-        if (!SettingsStore.getValue(SettingsStore.MAPS_AUTO_OPEN, SettingsStore.DEFAULT_MAPS_AUTO_OPEN)) {
+        if (SettingsStore.getValue(
+                SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_ENABLED,
+                SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_ENABLED
+            )
+        ) {
+            navigationState?.let {
+                NavigationSpeech.speakWhenNavigationStarts(App.getAppContext(), it)
+            }
+        }
+        if (!SettingsStore.getValue(SettingsStore.SETTINGS_MAPS_AUTO_OPEN, SettingsStore.DEFAULT_MAPS_AUTO_OPEN)) {
             return
         }
 
         try {
             val displayId = SettingsStore.getValue(
-                SettingsStore.INSTRUMENT_DISPLAY_ID,
+                SettingsStore.SETTINGS_INSTRUMENT_DISPLAY_ID,
                 SettingsStore.DEFAULT_INSTRUMENT_DISPLAY_ID
             )
             WirelessAdbManager.executeShellCommand(

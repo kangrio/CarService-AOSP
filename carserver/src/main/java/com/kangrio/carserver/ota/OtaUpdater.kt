@@ -15,7 +15,6 @@ import com.kangrio.carserver.MainActivity
 import com.kangrio.carserver.R
 import com.kangrio.carserver.data.ReleaseInfo
 import com.kangrio.carserver.datastore.SettingsStore
-import com.kangrio.carserver.datastore.VehicleStore
 import com.kangrio.carserver.util.LogUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +58,7 @@ object OtaUpdater {
      */
     fun shouldCheck(force: Boolean = false): Boolean {
         if (force) return true
-        val lastCheck = SettingsStore.getValue(SettingsStore.LAST_OTA_CHECK_TIME, 0L)
+        val lastCheck = SettingsStore.getValue(SettingsStore.SETTINGS_LAST_OTA_CHECK_TIME, 0L)
         val currentTime = System.currentTimeMillis()
         return (currentTime - lastCheck) >= Constant.OTA_CHECK_INTERVAL_MS
     }
@@ -78,7 +77,7 @@ object OtaUpdater {
                 val releaseInfo = checkForUpdate(context, force = force)
                 if (releaseInfo != null) {
                     LogUtils.i(TAG, "New OTA version available: ${releaseInfo.tagName}")
-                    SettingsStore.setValue(SettingsStore.OTA_LATEST_VERSION, releaseInfo.tagName)
+                    SettingsStore.setValue(SettingsStore.SETTINGS_OTA_LATEST_VERSION, releaseInfo.tagName)
                     showUpdateNotification(context, releaseInfo)
                 } else {
                     LogUtils.d(TAG, context.getString(R.string.app_name) + " is up-to-date.")
@@ -108,7 +107,7 @@ object OtaUpdater {
                 }
             }
 
-            SettingsStore.setValue(SettingsStore.LAST_OTA_CHECK_TIME, System.currentTimeMillis())
+            SettingsStore.setValue(SettingsStore.SETTINGS_LAST_OTA_CHECK_TIME, System.currentTimeMillis())
 
             val apkAsset = release.assets.firstOrNull { asset ->
                 val targetSdk = context.applicationInfo.targetSdkVersion

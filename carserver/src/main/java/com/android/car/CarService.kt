@@ -16,8 +16,6 @@ import androidx.work.WorkManager
 import com.kangrio.carserver.MainActivity
 import com.kangrio.carserver.R
 import com.kangrio.carserver.car.CarServer
-import com.kangrio.carserver.car.service.AppFocusService
-import com.kangrio.carserver.car.service.property.PropertyService
 import com.kangrio.carserver.datastore.SettingsStore
 import com.kangrio.carserver.provider.EnergyModelFactory
 import com.kangrio.carserver.service.AbrpTelemetryService
@@ -32,7 +30,7 @@ class CarService : Service() {
         super.onCreate()
         LogUtils.i(TAG, "onCreate")
         startForeground()
-        if (SettingsStore.getValue(SettingsStore.ABRP_AUTO_START, false)) {
+        if (SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_AUTO_START, false)) {
             AbrpTelemetryService.start(this)
         }
 

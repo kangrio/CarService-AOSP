@@ -19,13 +19,13 @@ class AwakeReceiver : BroadcastReceiver() {
 
         if (action != Intent.ACTION_BOOT_COMPLETED || context == null) return
         if (!SettingsStore.getValue(
-                SettingsStore.MAPS_AUTO_START_ON_BOOT,
+                SettingsStore.SETTINGS_MAPS_AUTO_START_ON_BOOT,
                 SettingsStore.DEFAULT_MAPS_AUTO_START_ON_BOOT
             )
         ) return
 
         val displayId = SettingsStore.getValue(
-            SettingsStore.INSTRUMENT_DISPLAY_ID,
+            SettingsStore.SETTINGS_INSTRUMENT_DISPLAY_ID,
             SettingsStore.DEFAULT_INSTRUMENT_DISPLAY_ID
         )
         val pendingResult = goAsync()

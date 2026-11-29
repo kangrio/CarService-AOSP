@@ -36,7 +36,7 @@ class AbrpTelemetryService : Service() {
     override fun onDestroy() {
         running = false
         scope.cancel()
-        SettingsStore.setValue(SettingsStore.ABRP_RUNNING, false)
+        SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_RUNNING, false)
         super.onDestroy()
     }
 
@@ -45,8 +45,8 @@ class AbrpTelemetryService : Service() {
     private fun startSending() {
         if (running) return
 
-        val apiKey = SettingsStore.getValue(SettingsStore.ABRP_API_KEY, "")
-        val token = SettingsStore.getValue(SettingsStore.ABRP_TOKEN, "")
+        val apiKey = SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_API_KEY, "")
+        val token = SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_TOKEN, "")
         if (apiKey.isBlank() || token.isBlank()) {
             Log.w(TAG, "ABRP API key or token is missing; service stopped")
             stopSelf()
@@ -59,7 +59,7 @@ class AbrpTelemetryService : Service() {
         }
 
         running = true
-        SettingsStore.setValue(SettingsStore.ABRP_RUNNING, true)
+        SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_RUNNING, true)
         scope.launch {
             while (isActive) {
                 val telemetry = telemetrySource.next()

@@ -3,11 +3,12 @@ package com.kangrio.carserver.activity
 import android.os.Bundle
 import android.content.SharedPreferences
 import android.hardware.display.DisplayManager
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -18,6 +19,7 @@ import com.kangrio.carserver.R
 import com.kangrio.carserver.datastore.SettingsStore
 import com.kangrio.carserver.service.AbrpTelemetryService
 import com.kangrio.carserver.util.applySystemBarInsets
+import com.kangrio.carserver.util.NavigationSpeech
 import java.text.DateFormat
 import java.util.Date
 
@@ -27,17 +29,27 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     private val autoStartSwitch: MaterialSwitch by lazy { findViewById(R.id.abrpAutoStartSwitch) }
     private val mapsAutoOpenSwitch: MaterialSwitch by lazy { findViewById(R.id.mapsAutoOpenSwitch) }
     private val mapsAutoStartOnBootSwitch: MaterialSwitch by lazy { findViewById(R.id.mapsAutoStartOnBootSwitch) }
+    private val mapsNavigationSpeechSwitch: MaterialSwitch by lazy { findViewById(R.id.mapsNavigationSpeechSwitch) }
+    private val mapsSpeechLanguageInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.mapsNavigationSpeechLanguageInput) }
+    private val mapsSpeechEngineInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.mapsNavigationSpeechEngineInput) }
+    private val mapsSpeechDelayInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.mapsNavigationSpeechDelayInput) }
+    private val mapsSpeechRateInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.mapsNavigationSpeechRateInput) }
+    private val navigationSpeechEnvironmentStatus: TextView by lazy { findViewById(R.id.navigationSpeechEnvironmentStatus) }
+    private val testNavigationSpeechButton: Button by lazy { findViewById(R.id.testNavigationSpeechButton) }
     private val adbHostInput: TextInputEditText by lazy { findViewById(R.id.adbHostInput) }
     private val adbPortInput: TextInputEditText by lazy { findViewById(R.id.adbPortInput) }
     private val instrumentDisplayIdInput: MaterialAutoCompleteTextView by lazy { findViewById(R.id.instrumentDisplayIdInput) }
     private val adbHostLayout: TextInputLayout by lazy { findViewById(R.id.adbHostLayout) }
     private val adbPortLayout: TextInputLayout by lazy { findViewById(R.id.adbPortLayout) }
-    private val instrumentDisplayIdLayout: TextInputLayout by lazy { findViewById(R.id.instrumentDisplayIdLayout) }
     private val runningStatus: TextView by lazy { findViewById(R.id.abrpRunningStatus) }
     private val otaStatus: TextView by lazy { findViewById(R.id.otaStatus) }
     private val startStopButton: Button by lazy { findViewById(R.id.abrpStartStopButton) }
     private var instrumentDisplayIds: List<Int> = emptyList()
-    private var selectedInstrumentDisplayId: Int? = null
+    private val speechLanguages = listOf("system", "en", "th", "zh", "ja", "ko", "fr", "de", "es", "it", "pt", "ru", "in", "vi")
+    private var speechLanguageOptions: List<Pair<String, String>> = emptyList()
+    private var speechEngineOptions: List<Pair<String, String>> = emptyList()
+    private val speechDelayOptions = listOf(0 to "No delay", 3 to "3 seconds", 5 to "5 seconds", 10 to "10 seconds")
+    private val speechRateOptions = listOf(80 to "Slow", 100 to "Normal", 120 to "Fast", 150 to "Fastest")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +60,6 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
         setupInstrumentDisplaySection()
         setupWirelessAdbSection()
         setupServiceAndUpdatesSection()
-        setupSaveButton()
         SettingsStore.registerOnSharedPreferenceChangeListener(this)
     }
 
@@ -60,10 +71,11 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     override fun onDestroy() {
         SettingsStore.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroy()
+        NavigationSpeech.stopTestSpeech()
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        if (key == SettingsStore.ABRP_RUNNING.name) refreshStatus()
+        if (key == SettingsStore.SETTINGS_ABRP_RUNNING.name) refreshStatus()
     }
 
     private fun setupInsets() {
@@ -71,26 +83,88 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     }
 
     private fun setupAbrpSection() {
-        apiKeyInput.setText(SettingsStore.getValue(SettingsStore.ABRP_API_KEY, ""))
-        tokenInput.setText(SettingsStore.getValue(SettingsStore.ABRP_TOKEN, ""))
-        autoStartSwitch.isChecked = SettingsStore.getValue(SettingsStore.ABRP_AUTO_START, false)
+        apiKeyInput.setText(SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_API_KEY, ""))
+        tokenInput.setText(SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_TOKEN, ""))
+        autoStartSwitch.isChecked = SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_AUTO_START, false)
+        watchText(apiKeyInput) { SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_API_KEY, it) }
+        watchText(tokenInput) { SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_TOKEN, it) }
+        autoStartSwitch.setOnCheckedChangeListener { _, checked ->
+            SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_AUTO_START, checked)
+        }
         startStopButton.setOnClickListener { toggleAbrpTelemetry() }
     }
 
     private fun setupInstrumentDisplaySection() {
         mapsAutoOpenSwitch.isChecked = SettingsStore.getValue(
-            SettingsStore.MAPS_AUTO_OPEN,
+            SettingsStore.SETTINGS_MAPS_AUTO_OPEN,
             SettingsStore.DEFAULT_MAPS_AUTO_OPEN
         )
         mapsAutoStartOnBootSwitch.isChecked = SettingsStore.getValue(
-            SettingsStore.MAPS_AUTO_START_ON_BOOT,
+            SettingsStore.SETTINGS_MAPS_AUTO_START_ON_BOOT,
             SettingsStore.DEFAULT_MAPS_AUTO_START_ON_BOOT
+        )
+        mapsNavigationSpeechSwitch.isChecked = SettingsStore.getValue(
+            SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_ENABLED,
+            SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_ENABLED
+        )
+        mapsAutoOpenSwitch.setOnCheckedChangeListener { _, checked ->
+            SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_AUTO_OPEN, checked)
+        }
+        mapsAutoStartOnBootSwitch.setOnCheckedChangeListener { _, checked ->
+            SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_AUTO_START_ON_BOOT, checked)
+        }
+        mapsNavigationSpeechSwitch.setOnCheckedChangeListener { _, checked ->
+            SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_ENABLED, checked)
+        }
+        val savedLanguage = SettingsStore.getValue(
+            SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_LANGUAGE,
+            SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_LANGUAGE
+        ).takeIf { value -> speechLanguages.any { it == value } } ?: "system"
+        speechLanguageOptions = speechLanguages.map { code ->
+            code to when (code) {
+                "system" -> "System language"
+                else -> java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.forLanguageTag(code))
+            }
+        }
+        val languageLabels = speechLanguageOptions.map { it.second }
+        mapsSpeechLanguageInput.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, languageLabels))
+        mapsSpeechLanguageInput.setText(languageLabels[speechLanguages.indexOf(savedLanguage)], false)
+        mapsSpeechLanguageInput.threshold = 0
+        mapsSpeechLanguageInput.setOnClickListener { mapsSpeechLanguageInput.showDropDown() }
+        mapsSpeechLanguageInput.setOnItemClickListener { _, _, position, _ ->
+            speechLanguageOptions.getOrNull(position)?.first?.let {
+                SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_LANGUAGE, it)
+            }
+        }
+        loadSpeechEngines()
+        testNavigationSpeechButton.setOnClickListener { testNavigationSpeech() }
+        setupSpeechChoice(
+            mapsSpeechDelayInput,
+            speechDelayOptions.map { it.second },
+            speechDelayOptions.indexOfFirst {
+                it.first == SettingsStore.getValue(
+                    SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_DELAY_SECONDS,
+                    SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_DELAY_SECONDS
+                )
+            }
+        )
+        setupSpeechChoice(
+            mapsSpeechRateInput,
+            speechRateOptions.map { it.second },
+            speechRateOptions.indexOfFirst {
+                it.first == SettingsStore.getValue(
+                    SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_RATE_PERCENT,
+                    SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_RATE_PERCENT
+                )
+            }
         )
         loadInstrumentDisplays()
         instrumentDisplayIdInput.threshold = 0
         instrumentDisplayIdInput.setOnClickListener { instrumentDisplayIdInput.showDropDown() }
         instrumentDisplayIdInput.setOnItemClickListener { _, _, position, _ ->
-            selectedInstrumentDisplayId = instrumentDisplayIds.getOrNull(position)
+            instrumentDisplayIds.getOrNull(position)?.let {
+                SettingsStore.setValue(SettingsStore.SETTINGS_INSTRUMENT_DISPLAY_ID, it)
+            }
         }
     }
 
@@ -101,23 +175,102 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
         adbPortInput.setText(
             SettingsStore.getValue(SettingsStore.SETTINGS_ADB_PORT, SettingsStore.DEFAULT_ADB_PORT)
         )
+        watchText(adbHostInput) { host ->
+            adbHostLayout.error = if (host.isBlank()) "Enter a host" else null
+            if (host.isNotBlank()) SettingsStore.setValue(SettingsStore.SETTINGS_ADB_HOST, host)
+        }
+        watchText(adbPortInput) { text ->
+            val port = text.toIntOrNull()
+            adbPortLayout.error = if (port == null || port !in 1..65535) {
+                "Enter a port from 1 to 65535"
+            } else {
+                SettingsStore.setValue(SettingsStore.SETTINGS_ADB_PORT, port.toString())
+                null
+            }
+        }
+    }
+
+    private fun watchText(input: TextInputEditText, onTextChanged: (String) -> Unit) {
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                onTextChanged(s?.toString()?.trim().orEmpty())
+            }
+        })
+    }
+
+    private fun setupSpeechChoice(input: MaterialAutoCompleteTextView, labels: List<String>, selectedIndex: Int) {
+        input.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, labels))
+        input.setText(labels.getOrElse(selectedIndex) { labels.first() }, false)
+        input.threshold = 0
+        input.setOnClickListener { input.showDropDown() }
+        input.setOnItemClickListener { _, _, position, _ ->
+            when (input.id) {
+                R.id.mapsNavigationSpeechDelayInput -> speechDelayOptions.getOrNull(position)?.first?.let {
+                    SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_DELAY_SECONDS, it)
+                }
+                R.id.mapsNavigationSpeechRateInput -> speechRateOptions.getOrNull(position)?.first?.let {
+                    SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_RATE_PERCENT, it)
+                }
+            }
+        }
+    }
+
+    private fun loadSpeechEngines() {
+        val savedEngine = SettingsStore.getValue(
+            SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_ENGINE,
+            SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_ENGINE
+        )
+        val installed = NavigationSpeech.getInstalledSpeechEngines(this)
+        speechEngineOptions = buildList {
+            add(SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_ENGINE to "System default")
+            addAll(installed)
+            if (savedEngine != SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_ENGINE && installed.none { it.first == savedEngine }) {
+                add(savedEngine to "$savedEngine (unavailable)")
+            }
+        }
+        val labels = speechEngineOptions.map { it.second }
+        val selectedIndex = speechEngineOptions.indexOfFirst { it.first == savedEngine }.coerceAtLeast(0)
+        mapsSpeechEngineInput.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, labels))
+        mapsSpeechEngineInput.setText(labels[selectedIndex], false)
+        mapsSpeechEngineInput.threshold = 0
+        mapsSpeechEngineInput.setOnClickListener { mapsSpeechEngineInput.showDropDown() }
+        mapsSpeechEngineInput.setOnItemClickListener { _, _, position, _ ->
+            speechEngineOptions.getOrNull(position)?.first?.let {
+                SettingsStore.setValue(SettingsStore.SETTINGS_MAPS_NAVIGATION_SPEECH_ENGINE, it)
+            }
+        }
+    }
+
+    private fun testNavigationSpeech() {
+        testNavigationSpeechButton.isEnabled = false
+        navigationSpeechEnvironmentStatus.text = "Checking text-to-speech engine..."
+        val languageCode = speechLanguageOptions
+            .firstOrNull { it.second == mapsSpeechLanguageInput.text?.toString() }
+            ?.first ?: SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_LANGUAGE
+        val selectedEnginePackage = speechEngineOptions
+            .firstOrNull { it.second == mapsSpeechEngineInput.text?.toString() }
+            ?.first?.takeIf { it != SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_ENGINE }
+        val ratePercent = speechRateOptions
+            .firstOrNull { it.second == mapsSpeechRateInput.text?.toString() }
+            ?.first ?: SettingsStore.DEFAULT_MAPS_NAVIGATION_SPEECH_RATE_PERCENT
+        NavigationSpeech.testSpeech(this, languageCode, selectedEnginePackage, ratePercent) { message, isChecking ->
+            if (isFinishing || isDestroyed) return@testSpeech
+            navigationSpeechEnvironmentStatus.text = message
+            testNavigationSpeechButton.isEnabled = !isChecking
+        }
     }
 
     private fun setupServiceAndUpdatesSection() {
         refreshStatus()
     }
 
-    private fun setupSaveButton() {
-        findViewById<View>(R.id.saveSettingsButton).setOnClickListener { saveSettings() }
-    }
-
     private fun loadInstrumentDisplays() {
         val savedDisplayId = SettingsStore.getValue(
-            SettingsStore.INSTRUMENT_DISPLAY_ID,
+            SettingsStore.SETTINGS_INSTRUMENT_DISPLAY_ID,
             SettingsStore.DEFAULT_INSTRUMENT_DISPLAY_ID
         )
-        selectedInstrumentDisplayId = savedDisplayId
-
         val displays = getSystemService(DisplayManager::class.java).displays.toList()
         val savedDisplayAvailable = displays.any { it.displayId == savedDisplayId }
         instrumentDisplayIds = buildList {
@@ -134,12 +287,12 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     }
 
     private fun refreshStatus() {
-        val isRunning = SettingsStore.getValue(SettingsStore.ABRP_RUNNING, false)
+        val isRunning = SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_RUNNING, false)
         runningStatus.text = "ABRP telemetry: ${if (isRunning) "Running" else "Stopped"}"
         startStopButton.text = if (isRunning) "Stop telemetry" else "Start telemetry"
 
-        val latestVersion = SettingsStore.getValue(SettingsStore.OTA_LATEST_VERSION, "")
-        val lastCheckTime = SettingsStore.getValue(SettingsStore.LAST_OTA_CHECK_TIME, 0L)
+        val latestVersion = SettingsStore.getValue(SettingsStore.SETTINGS_OTA_LATEST_VERSION, "")
+        val lastCheckTime = SettingsStore.getValue(SettingsStore.SETTINGS_LAST_OTA_CHECK_TIME, 0L)
         val checkedAt = if (lastCheckTime > 0L) {
             DateFormat.getDateTimeInstance().format(Date(lastCheckTime))
         } else {
@@ -150,74 +303,24 @@ class AppSettingsActivity : AppCompatActivity(), SharedPreferences.OnSharedPrefe
     }
 
     private fun toggleAbrpTelemetry() {
-        val isRunning = SettingsStore.getValue(SettingsStore.ABRP_RUNNING, false)
+        val isRunning = SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_RUNNING, false)
         if (isRunning) {
             AbrpTelemetryService.stop(this)
-            SettingsStore.setValue(SettingsStore.ABRP_AUTO_START, false)
+            SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_AUTO_START, false)
             autoStartSwitch.isChecked = false
         } else {
             SettingsStore.setValue(
-                SettingsStore.ABRP_API_KEY,
+                SettingsStore.SETTINGS_ABRP_API_KEY,
                 apiKeyInput.text?.toString()?.trim().orEmpty()
             )
             SettingsStore.setValue(
-                SettingsStore.ABRP_TOKEN,
+                SettingsStore.SETTINGS_ABRP_TOKEN,
                 tokenInput.text?.toString()?.trim().orEmpty()
             )
-            SettingsStore.setValue(SettingsStore.ABRP_AUTO_START, autoStartSwitch.isChecked)
-            autoStartSwitch.isChecked = SettingsStore.getValue(SettingsStore.ABRP_AUTO_START, false)
+            SettingsStore.setValue(SettingsStore.SETTINGS_ABRP_AUTO_START, autoStartSwitch.isChecked)
+            autoStartSwitch.isChecked = SettingsStore.getValue(SettingsStore.SETTINGS_ABRP_AUTO_START, false)
             AbrpTelemetryService.start(this)
         }
         refreshStatus()
-    }
-
-    private fun saveSettings() {
-        val host = adbHostInput.text?.toString()?.trim().orEmpty()
-        val portText = adbPortInput.text?.toString()?.trim().orEmpty()
-        val port = portText.toIntOrNull()
-        val instrumentDisplayId = selectedInstrumentDisplayId
-
-        adbHostLayout.error = null
-        adbPortLayout.error = null
-        instrumentDisplayIdLayout.error = null
-        var valid = true
-
-        if (host.isBlank()) {
-            adbHostLayout.error = "Enter a host"
-            valid = false
-        }
-        if (port == null || port !in 1..65535) {
-            adbPortLayout.error = "Enter a port from 1 to 65535"
-            valid = false
-        }
-        if (instrumentDisplayId == null || instrumentDisplayId < 0) {
-            instrumentDisplayIdLayout.error = "Select a display"
-            valid = false
-        }
-        if (!valid) return
-
-        saveAbrpSection()
-        saveWirelessAdbSection(host, port ?: return)
-        saveInstrumentDisplaySection(instrumentDisplayId ?: return)
-
-        Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show()
-        refreshStatus()
-    }
-
-    private fun saveAbrpSection() {
-        SettingsStore.setValue(SettingsStore.ABRP_API_KEY, apiKeyInput.text?.toString()?.trim().orEmpty())
-        SettingsStore.setValue(SettingsStore.ABRP_TOKEN, tokenInput.text?.toString()?.trim().orEmpty())
-        SettingsStore.setValue(SettingsStore.ABRP_AUTO_START, autoStartSwitch.isChecked)
-    }
-
-    private fun saveWirelessAdbSection(host: String, port: Int) {
-        SettingsStore.setValue(SettingsStore.SETTINGS_ADB_HOST, host)
-        SettingsStore.setValue(SettingsStore.SETTINGS_ADB_PORT, port.toString())
-    }
-
-    private fun saveInstrumentDisplaySection(displayId: Int) {
-        SettingsStore.setValue(SettingsStore.INSTRUMENT_DISPLAY_ID, displayId)
-        SettingsStore.setValue(SettingsStore.MAPS_AUTO_OPEN, mapsAutoOpenSwitch.isChecked)
-        SettingsStore.setValue(SettingsStore.MAPS_AUTO_START_ON_BOOT, mapsAutoStartOnBootSwitch.isChecked)
     }
 }
